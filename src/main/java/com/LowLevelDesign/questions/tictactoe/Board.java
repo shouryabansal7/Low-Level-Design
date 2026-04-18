@@ -1,43 +1,70 @@
 package com.LowLevelDesign.questions.tictactoe;
 
-import ch.qos.logback.core.joran.sanity.Pair;
-import com.LowLevelDesign.questions.tictactoe.playingPiece.PlayingPiece;
-import org.springframework.boot.json.JsonWriter;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.LowLevelDesign.questions.tictactoe.player.Symbol;
 
 public class Board {
+    private Symbol[][] grid;
+    private int size;
+    private Symbol emptyCell;
 
-    public int size;
-    public PlayingPiece[][] board;
-
-    public Board(int size){
-        this.size = size;
-        this.board = new PlayingPiece[size][size];
+    public Board(int s) {
+        size = s;
+        emptyCell = new Symbol('-');
+        grid = new Symbol[size][size];
+        for (int i = 0; i < size; i++) {
+            for (int j = 0; j < size; j++) {
+                grid[i][j] = emptyCell;
+            }
+        }
     }
 
-    public Boolean addPiece(int row, int col, PlayingPiece playingPiece){
-        if(board[row][col]!=null){
+    public boolean isCellEmpty(int row, int col) {
+        if (row < 0 || row >= size || col < 0 || col >= size) {
             return false;
         }
-        board[row][col]=playingPiece;
+        return grid[row][col] == emptyCell;
+    }
+
+    public boolean placeMark(int row, int col, Symbol mark) {
+        if (row < 0 || row >= size || col < 0 || col >= size) {
+            return false;
+        }
+        if (!isCellEmpty(row, col)) {
+            return false;
+        }
+        grid[row][col] = mark;
         return true;
     }
 
-    public List<List<Integer>> getFreeCells(){
-        List<List<Integer>> freeCells = new ArrayList<>();
-        for(int i=0;i<size;i++){
-            for(int j=0;j<size;j++){
-                if(board[i][j]==null){
-                    List<Integer> rowCol = new ArrayList<>();
-                    rowCol.add(i);
-                    rowCol.add(j);
-                    freeCells.add(rowCol);
-                }
-            }
+    public Symbol getCell(int row, int col) {
+        if (row < 0 || row >= size || col < 0 || col >= size) {
+            return emptyCell;
         }
+        return grid[row][col];
+    }
 
-        return freeCells;
+    public int getSize() {
+        return size;
+    }
+
+    public Symbol getEmptyCell() {
+        return emptyCell;
+    }
+
+    public void display() {
+        System.out.print("\n  ");
+        for (int i = 0; i < size; i++) {
+            System.out.print(i + " ");
+        }
+        System.out.println();
+
+        for (int i = 0; i < size; i++) {
+            System.out.print(i + " ");
+            for (int j = 0; j < size; j++) {
+                System.out.print(grid[i][j].getMark() + " ");
+            }
+            System.out.println();
+        }
+        System.out.println();
     }
 }

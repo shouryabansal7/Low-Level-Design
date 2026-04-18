@@ -1,97 +1,92 @@
 package com.LowLevelDesign.questions.tictactoe;
 
-import com.LowLevelDesign.questions.tictactoe.playingPiece.PlayingPiece;
-import com.LowLevelDesign.questions.tictactoe.playingPiece.PlayingPiece_O;
-import com.LowLevelDesign.questions.tictactoe.playingPiece.PlayingPiece_X;
+import com.LowLevelDesign.questions.tictactoe.observer.Observer;
+import com.LowLevelDesign.questions.tictactoe.player.Player;
+import com.LowLevelDesign.questions.tictactoe.rules.StandardTicTacToeRules;
+import com.LowLevelDesign.questions.tictactoe.rules.TicTacToeRules;
 
-import java.util.Deque;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Scanner;
+import java.util.*;
 
 public class TicTacToeGame {
+    private Board board;
+    private Deque<Player> players;
+    private TicTacToeRules rules;
+    private List<Observer> observers;
+    private boolean gameOver;
 
-    Deque<Player> players;
-
-    Board gameBoard;
-
-    TicTacToeGame(){
-        players = new LinkedList<>();
-        PlayingPiece_X playingPiece_x = new PlayingPiece_X();
-        PlayingPiece_O playingPiece_o = new PlayingPiece_O();
-        Player player1 = new Player(playingPiece_x,"mike");
-        Player player2 = new Player(playingPiece_o,"harvey");
-
-        players.add(player1);
-        players.add(player2);
-
-        gameBoard = new Board(3);
+    public TicTacToeGame(int boardSize) {
+        board = new Board(boardSize);
+        players = new ArrayDeque<>();
+        rules = new StandardTicTacToeRules();
+        observers = new ArrayList<>();
+        gameOver = false;
     }
 
-    public String startGame(){
-        boolean noWinner = true;
-        while(noWinner){
-            Player playerTurn = players.removeFirst();
-            List<List<Integer>> freeCells = gameBoard.getFreeCells();
-            if(freeCells.isEmpty()){
-                noWinner = false;
-                continue;
-            }
-
-            System.out.print("Player: " + playerTurn.name + " Enter row,column: ");
-            Scanner scanner = new Scanner(System.in);
-            String s = scanner.nextLine();
-            String[] vals = s.split(",");
-            int inputR = Integer.valueOf(vals[0]);
-            int inputC = Integer.valueOf(vals[1]);
-
-            boolean pieceAddedSuccessfully = gameBoard.addPiece(inputR,inputC,playerTurn.playingPiece);
-
-            if(!pieceAddedSuccessfully){
-                System.out.println("Incorrect Position Chosen, try again");
-                players.add(playerTurn);
-                continue;
-            }
-            players.addLast(playerTurn);
-
-            boolean winner = isThereWinner(inputR,inputC,playerTurn.playingPiece.pieceType);
-            if(winner){
-                return playerTurn.name;
-            }
-        }
-        return "Tie";
+    public void addPlayer(Player player) {
+        players.addLast(player);
     }
 
-    public boolean isThereWinner(int row, int col, PieceType pieceType){
-        boolean rowMatch = true;
-        boolean colMatch = true;
-        boolean diaMatch = true;
-        boolean antiDiaMatch = true;
+    public void addObserver(Observer observer) {
+        observers.add(observer);
+    }
 
-        for(int i=0;i<gameBoard.size;i++){
-            if(gameBoard.board[row][i]==null || gameBoard.board[row][i].pieceType != pieceType){
-                rowMatch=false;
-            }
+    public void notify(String msg) {
+        for(Observer observer : observers) {
+            observer.update(msg);
+        }
+    }
+
+    public void play() {
+        if(players.size() < 2) {
+            System.out.println("Need at least 2 players!");
+            return;
         }
 
-        for(int i=0;i<gameBoard.size;i++){
-            if(gameBoard.board[i][col]==null || gameBoard.board[i][col].pieceType != pieceType){
-                colMatch=false;
+        notify("Tic Tac Toe Game Started!");
+
+        Scanner scanner = new Scanner(System.in);
+
+        while(!gameOver) {
+            board.display();
+
+            // Take out the current player from dequeue
+            Player currentPlayer = players.peekFirst();
+            System.out.print(currentPlayer.getName() + " (" + currentPlayer.getSymbol().getMark() + ") - Enter row and column: ");
+
+            int row = scanner.nextInt();
+            int col = scanner.nextInt();
+
+            // check if move is valid
+            if(rules.isValidMove(board, row, col)) {
+                board.placeMark(row, col, currentPlayer.getSymbol());
+                notify(currentPlayer.getName() + " played (" + row + "," + col + ")");
+
+                if(rules.checkWinCondition(board, currentPlayer.getSymbol())) {
+                    board.display();
+                    System.out.println(currentPlayer.getName() + " wins!");
+                    currentPlayer.incrementScore();
+
+                    notify(currentPlayer.getName() + " wins!");
+
+                    gameOver = true;
+                }
+                else if(rules.checkDrawCondition(board)) {
+                    board.display();
+
+                    System.out.println("It's a draw!");
+                    notify("Game is Draw!");
+
+                    gameOver = true;
+                }
+                else {
+                    // Move player to back of queue
+                    players.removeFirst();
+                    players.addLast(currentPlayer);
+                }
+            }
+            else {
+                System.out.println("Invalid move! Try again.");
             }
         }
-
-        for(int i=0,j=0;i<gameBoard.size;i++,j++){
-            if(gameBoard.board[i][j]==null || gameBoard.board[i][j].pieceType != pieceType){
-                diaMatch=false;
-            }
-        }
-
-        for(int i=0,j= gameBoard.size-1;i<gameBoard.size;i++,j--){
-            if(gameBoard.board[i][j]==null || gameBoard.board[i][j].pieceType != pieceType){
-                antiDiaMatch=false;
-            }
-        }
-
-        return rowMatch | colMatch | antiDiaMatch | diaMatch;
     }
 }
